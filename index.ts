@@ -13,6 +13,13 @@ import type {
 // #region TYPES
 // =============
 
+/** Resolve a slice boundary relative to an array of length n. */
+function sliceIndex(i: number, n: number): number {
+  i = Math.trunc(i) || 0;
+  return i<0? Math.max(n+i, 0) : Math.min(i, n);
+}
+
+
 /** Array view without support for array access operator. */
 class RawArrayView<T> {
   /** The base array. */
@@ -31,8 +38,8 @@ class RawArrayView<T> {
    */
   constructor(x: T[], i: number=0, I: number=x.length) {
     this.base  = x;
-    this.begin = i;
-    this.end   = I;
+    this.begin = sliceIndex(i, x.length);
+    this.end   = Math.max(this.begin, sliceIndex(I, x.length));
   }
 
 
@@ -304,7 +311,8 @@ class RawArrayView<T> {
    * @returns fr(fr(acc, v₀), v₁)... | fr(acc, v₀) = v₀ if acc not given
    */
   reduce(fr: ReduceFunction<T, T>, init?: T): T {
-    return this.base.slice(this.begin, this.end).reduce(fr, init as unknown as T);
+    const x = this.base.slice(this.begin, this.end);
+    return arguments.length<2? x.reduce(fr) : x.reduce(fr, init as T);
   }
 
 
@@ -315,7 +323,8 @@ class RawArrayView<T> {
    * @returns fr(fr(acc, vₓ₋₀), vₓ₋₁)... | fr(acc, vₓ₋₀) = vₓ₋₀ if acc not given
    */
   reduceRight(fr: ReduceFunction<T, T>, init?: T): T {
-    return this.base.slice(this.begin, this.end).reduceRight(fr, init as unknown as T);
+    const x = this.base.slice(this.begin, this.end);
+    return arguments.length<2? x.reduceRight(fr) : x.reduceRight(fr, init as T);
   }
 
 

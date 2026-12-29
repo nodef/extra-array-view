@@ -1,4 +1,4 @@
-import {assertEquals} from "@std/assert";
+import {assertEquals, assertThrows} from "@std/assert";
 import {
   fromArray,
 } from "./index.ts";
@@ -8,6 +8,22 @@ import {
 
 // #region ABOUT
 // -------------
+
+Deno.test("fromArray normalizes bounds like slice", () => {
+  const x = [1, 2, 3, 4, 5];
+  for (const [i, I] of [[-2], [3, 10], [7], [-9, -1], [4, 2], [1.5, -1.5], [NaN, Infinity]]) {
+    const y = fromArray(x, i, I);
+    const expected = x.slice(i, I);
+    assertEquals(y.length, expected.length);
+    assertEquals([...y], expected);
+    assertEquals(y[0], expected[0]);
+    assertEquals(y[expected.length], undefined);
+  }
+  const y = fromArray(x, -2);
+  y[0] = 40;
+  assertEquals(x, [1, 2, 3, 40, 5]);
+});
+
 
 Deno.test("Symbol.iterator", () => {
   const x = [10, 40, 30, 20, 50];
@@ -238,6 +254,20 @@ Deno.test("reduceRight", () => {
   const y = fromArray(x, 1, 4);
   const a = y.reduceRight((a, v) => a+v, 0);
   assertEquals(a, 90);
+});
+
+
+Deno.test("reduce and reduceRight distinguish omitted and undefined initial values", () => {
+  const x = [1, 2, 3, 4, 5];
+  const y = fromArray(x, 1, 4);
+  assertEquals(y.reduce((a, v) => a-v), -5);
+  assertEquals(y.reduceRight((a, v) => a-v), -1);
+
+  const empty = fromArray(x, 2, 2);
+  assertThrows(() => empty.reduce((a, v) => a+v), TypeError);
+  assertThrows(() => empty.reduceRight((a, v) => a+v), TypeError);
+  assertEquals(empty.reduce(() => undefined, undefined), undefined);
+  assertEquals(empty.reduceRight(() => undefined, undefined), undefined);
 });
 
 
